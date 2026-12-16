@@ -20,3 +20,34 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build
+  package-unsigned-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Archive (unsigned, device)
+        run: |
+          xcodebuild \
+            -project TonightTool.xcodeproj \
+            -scheme TonightTool \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/TonightTool.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            archive
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/TonightTool.xcarchive/Products/Applications/TonightTool.app Payload/
+          zip -qry TonightTool-unsigned.ipa Payload
+          ls -lh TonightTool-unsigned.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TonightTool-unsigned-ipa
+          path: TonightTool-unsigned.ipa
+          retention-days: 14
